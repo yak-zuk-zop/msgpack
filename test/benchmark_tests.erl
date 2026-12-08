@@ -64,14 +64,7 @@ multirunner(What, Pack, Unpack) ->
     ]),
     ok.
 
-runner(Fun, Data, Count) ->
-    Self = self(),
-    [spawn(fun() ->
-        {T, _} = timer:tc(Fun, [Data]),
-        Self ! {p0, N, T}
-    end) || N <- lists:seq(1, Count)],
-    Times = [receive
-        {p0, N, Time} ->
-            Time
-    end || N <- lists:seq(1, Count)],
+runner(Fun, Bin, Count) ->
+    L = lists:seq(1, Count),
+    Times = [element(1, timer:tc(Fun, [Bin])) || _ <- L],
     lists:sum(Times) / Count.
