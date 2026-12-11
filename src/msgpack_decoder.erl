@@ -211,17 +211,17 @@ decode_float(N, Bin, _) ->
     case Bin of
         <<V:N/big-float, Rest/binary>> ->
             {V, Rest};
-        <<0:1, 16#FF:8, 0:23, Rest/binary>> ->
+        <<0:1, 16#FF:8, 0:23, Rest/binary>> when N =:= 32 ->
             {positive_infinity, Rest};
-        <<0:1, 2#11111111111:11, 0:52, Rest/binary>> ->
+        <<0:1, 2#11111111111:11, 0:52, Rest/binary>> when N =:= 64 ->
             {positive_infinity, Rest};
-        <<1:1, 16#FF:8, 0:23, Rest/binary>> ->
+        <<1:1, 16#FF:8, 0:23, Rest/binary>> when N =:= 32 ->
             {negative_infinity, Rest};
-        <<1:1, 2#11111111111:11, 0:52, Rest/binary>> ->
+        <<1:1, 2#11111111111:11, 0:52, Rest/binary>> when N =:= 64 ->
             {negative_infinity, Rest};
-        <<_:1, 16#FF:8, _:23, Rest/binary>> ->
+        <<_:1, 16#FF:8, _:23, Rest/binary>> when N =:= 32 ->
             {nan, Rest};
-        <<_:1, 2#11111111111:11, _:52, Rest/binary>> ->
+        <<_:1, 2#11111111111:11, _:52, Rest/binary>> when N =:= 64 ->
             {nan, Rest};
         _ ->
             {wait, [{float, N}], Bin}
