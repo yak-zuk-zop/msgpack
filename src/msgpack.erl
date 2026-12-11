@@ -7,11 +7,7 @@
     unpack/1,
     unpack/2,
     unpack_stream/1,
-    unpack_stream/2
-]).
-
-%% API experimantal
--export([
+    unpack_stream/2,
     decode_start/2,
     decode_continue/2
 ]).
@@ -94,8 +90,11 @@ unpack_stream(Bin) ->
     {msgpack_term(), binary()} | {error, incomplete} | {error, {badarg, term()}} | {error, any()}.
 unpack_stream(Bin, Opts0) when is_binary(Bin) ->
     Opts = parse_options(Opts0),
-    try
-        msgpack_unpacker:unpack(Bin, Opts)
+    try msgpack_decoder:decode(Bin, Opts) of
+        {_, _} = Res ->
+            Res;
+        {wait, _, _} ->
+            {error, incomplete}
     catch
         throw:Exception ->
             {error, Exception}

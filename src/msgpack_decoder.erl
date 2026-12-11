@@ -5,7 +5,8 @@
 %% API
 -export([
     decode_start/2,
-    decode_continue/2
+    decode_continue/2,
+    decode/2
 ]).
 
 -export_type([
@@ -131,7 +132,7 @@ decode(<<2#101:3, L:5, Rest/binary>>, Opts = #options{spec = old}) ->
 decode(<<2#101:3, L:5, Rest/binary>>, Opts = #options{spec = new}) ->
     decode_string(L, Rest, Opts);
 
-%% new spec 
+%% new spec
 decode(<<16#D9, L:8, Rest/binary>>, Opts = #options{spec = new}) ->
     decode_string(L, Rest, Opts);
 
@@ -188,6 +189,7 @@ decode(<<Bin/binary>>, _) ->
 
 %%
 
+-compile({inline, [decode_uint/3]}).
 -spec decode_uint(bit_size(), binary(), msgpack:opt_record()) -> result().
 decode_uint(N, Bin, _) ->
     case Bin of
@@ -197,6 +199,7 @@ decode_uint(N, Bin, _) ->
             {wait, [{uint, N}], Bin}
     end.
 
+-compile({inline, [decode_int/3]}).
 -spec decode_int(bit_size(), binary(), msgpack:opt_record()) -> result().
 decode_int(N, Bin, _) ->
     case Bin of
@@ -206,6 +209,7 @@ decode_int(N, Bin, _) ->
             {wait, [{int, N}], Bin}
     end.
 
+-compile({inline, [decode_float/3]}).
 -spec decode_float(bit_size(), binary(), msgpack:opt_record()) -> result().
 decode_float(N, Bin, _) ->
     case Bin of
@@ -258,7 +262,7 @@ decode_array(<<Bin/binary>>, L, Acc, Opt) ->
             {wait, Wait ++ [{array, L, Acc}], Rest}
     end.
 
--spec decode_map(binary(), non_neg_integer(), map(), msgpack:opt_record()) -> result(). 
+-spec decode_map(binary(), non_neg_integer(), map(), msgpack:opt_record()) -> result().
 decode_map(Bin, 0, Map, _) ->
     {Map, Bin};
 decode_map(Bin, L, {K, V, Map}, Opts) ->
