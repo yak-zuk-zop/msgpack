@@ -50,7 +50,7 @@ pack(List, #options{spec = new, string = as_list} = Opt)  when is_list(List) ->
     try
         case lists:all(fun is_integer/1, List) of
             true ->
-                case pack_string(List, Opt) of
+                case pack_string(List) of
                     %% NOTE: due to erlang string format, msgpack can't
                     %% tell the difference between string and list of
                     %% integers. Thus users have to take care not to
@@ -121,12 +121,10 @@ pack_binary(Bin, #options{spec = old}) ->
     pack_raw(Bin);
 pack_binary(Bin, #options{spec = new, string = as_list}) ->
     pack_raw_new(Bin);
-pack_binary(Bin, #options{spec = new, string = as_binary} = Opt) ->
-    pack_string(unicode:characters_to_list(Bin), Opt);
-pack_binary(Bin, #options{spec = new}) ->
-    pack_raw_new(Bin).
+pack_binary(Bin, #options{spec = new, string = as_binary}) ->
+    pack_string(Bin).
 
-%% @doc raw bytes in old spec
+%% raw bytes in old spec
 -spec pack_raw(binary()) -> binary() | no_return().
 pack_raw(Bin) ->
     case byte_size(Bin) of
@@ -157,8 +155,8 @@ pack_raw_new(Bin) ->
 %% @doc String MAY be unicode. Or may be EUC-JP, SJIS, UTF-1024 or anything.
 %% EVERY implementation must show its binary length just after type indicator
 %% to skip the damn string if its unreadable.
--spec pack_string(string(), options()) -> binary() | {error, atom()}.
-pack_string(String, _Opt) ->
+-spec pack_string(string() | binary()) -> binary() | {error, atom()}.
+pack_string(String) ->
     case unicode:characters_to_binary(String) of
         {error, _Bin, _} ->
             {error, broken_unicode};
