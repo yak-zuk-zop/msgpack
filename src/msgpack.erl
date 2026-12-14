@@ -7,11 +7,7 @@
     unpack/1,
     unpack/2,
     unpack_stream/1,
-    unpack_stream/2
-]).
-
-%% API experimantal
--export([
+    unpack_stream/2,
     decode_start/2,
     decode_continue/2
 ]).
@@ -68,8 +64,8 @@ pack(Term, Opts) ->
     end.
 
 -spec unpack(binary()) -> {ok, msgpack_term()}
-                        | {error, not_just_binary} % a term deserilized, but binary remains
-                        | {error, incomplete}      % too few binary to deserialize complete binary
+                        | {error, trailing_data} % a term deserilized, but binary remains
+                        | {error, incomplete}    % too few binary to deserialize complete binary
                         | {error, {badarg, term()}}.
 unpack(Bin) ->
     unpack(Bin, []).
@@ -81,8 +77,8 @@ unpack(Bin, Opts) ->
             E;
         {Term, <<>>} ->
             {ok, Term};
-        {_, Binary} when is_binary(Binary) andalso byte_size(Binary) > 0 ->
-            {error, not_just_binary}
+        {_, <<_, _/binary>>} ->
+            {error, trailing_data}
     end.
 
 -spec unpack_stream(binary()) ->
@@ -94,8 +90,11 @@ unpack_stream(Bin) ->
     {msgpack_term(), binary()} | {error, incomplete} | {error, {badarg, term()}} | {error, any()}.
 unpack_stream(Bin, Opts0) when is_binary(Bin) ->
     Opts = parse_options(Opts0),
-    try
-        msgpack_unpacker:unpack(Bin, Opts)
+    try msgpack_decoder:decode(Bin, Opts) of
+        {_, _} = Res ->
+            Res;
+        {wait, _, _} ->
+            {error, incomplete}
     catch
         throw:Exception ->
             {error, Exception}
